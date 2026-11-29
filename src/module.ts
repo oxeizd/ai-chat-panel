@@ -1,7 +1,7 @@
 import { PanelPlugin } from '@grafana/data';
 import { PanelOptions } from './types';
 import { ChatPanel } from './components/ChatPanel';
-import { AgentsEditor } from 'components/editors/agentEditor/agentsEditor';
+import { AgentsEditor } from 'components/editors/agents/AgentsEditor';
 
 export const plugin = new PanelPlugin<PanelOptions>(ChatPanel).setPanelOptions((builder) => {
   return builder

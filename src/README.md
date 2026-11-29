@@ -147,6 +147,104 @@ When such an event is received, the local history will be replaced by the snapsh
 
 Enable **"debug"** mode in the chat settings. Then, when you click on a user message, a window will open showing the full trace: all requests, responses, SSE events, and context changes.
 
+## 8. Question Events (Interactive Prompts)
+
+Question events let the agent interrupt the stream and ask the user a question (buttons, form fields) **while streaming is still running**. The chat UI renders an `InteractivePayload` immediately when it detects the configured event type.
+
+### Configuration
+
+In the **Streaming** section of an endpoint, set:
+
+| Field                     | Description                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| **Question event type**   | Exact value of the `type` field that identifies a question event (e.g. `QUESTION`)            |
+| **Question payload path** | Dot-path to `InteractivePayload` inside the event. Leave empty to use the entire event object |
+
+### Event Format
+
+The server sends a standard SSE/JSONL event. The `type` field must match `questionEventType`:
+
+```
+data: {"type":"QUESTION","question":{"options":[{"label":"Yes"},{"label":"No"}]}}
+```
+
+With `Question event type = QUESTION` and `Question payload path = question`, the plugin extracts:
+
+```json
+{
+  "options": [{ "label": "Yes" }, { "label": "No" }]
+}
+```
+
+### InteractivePayload Structure
+
+```typescript
+interface InteractiveOption {
+  label: string; // Button text
+  value?: string; // Value sent as user message (defaults to label)
+  allowCustom?: boolean; // If true, shows a "Custom…" text input
+}
+
+interface InteractiveField {
+  name: string;
+  label?: string;
+  type?: 'text' | 'number' | 'textarea' | 'select';
+  placeholder?: string;
+  options?: string[]; // For type: 'select'
+  required?: boolean;
+}
+
+interface InteractivePayload {
+  options?: InteractiveOption[];
+  fields?: InteractiveField[];
+  submitLabel?: string; // Default: "Submit"
+}
+```
+
+### Examples
+
+**1. Buttons only:**
+
+```
+data: {"type":"QUESTION","options":[{"label":"Yes"},{"label":"No","allowCustom":true}]}
+```
+
+Config: `questionEventType = QUESTION`, `questionPayloadPath` = (empty)
+
+**2. Nested payload:**
+
+```
+data: {"type":"QUESTION","question":{"options":[{"label":"Option A","value":"a"},{"label":"Option B","value":"b"}]}}
+```
+
+Config: `questionEventType = QUESTION`, `questionPayloadPath = question`
+
+**3. Form fields:**
+
+```
+data: {"type":"QUESTION","fields":[{"name":"count","label":"Count","type":"number","required":true},{"name":"note","label":"Note","type":"textarea"}]}
+```
+
+Config: `questionEventType = QUESTION`, `questionPayloadPath = (empty)`
+
+**4. Mixed (buttons + fields):**
+
+```
+data: {"type":"QUESTION","question":{"options":[{"label":"Use defaults"}],"fields":[{"name":"custom","label":"Custom value","type":"text"}]}}
+```
+
+Config: `questionEventType = QUESTION`, `questionPayloadPath = question`
+
+### How It Works
+
+1. User sends a message → streaming begins
+2. Agent streams text chunks normally
+3. Server sends a question event → `InteractivePayload` is extracted and rendered in the input area
+4. User selects an option or fills the form → the value is sent as a new user message
+5. Streaming continues with the next agent response
+
+The question event is processed **independently** of text events — text and questions can interleave in the same stream.
+
 ## 7. Common Errors and Solutions
 
 - **Error "Unexpected token 'd'"** – The server returned SSE but streaming is not enabled for the endpoint. Enable Streaming or make sure `"stream": true` is in the request body.

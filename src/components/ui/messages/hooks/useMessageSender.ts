@@ -1,8 +1,8 @@
 import { useCallback, useRef, useEffect } from 'react';
-import { useAgent } from 'components/agent/useAgent';
+import { useAgent } from 'components/conversationEngine/useAgent';
 import { AgentConfig, TraceStep } from 'types';
 import { GrafanaUser } from '../../../hooks/useGrafanaUser';
-import { useAgentEvents } from 'components/agent/useAgentEvents';
+import { useAgentEvents } from 'components/conversationEngine/useAgentEvents';
 
 interface UseMessageSenderOptions {
   agent: AgentConfig | null;

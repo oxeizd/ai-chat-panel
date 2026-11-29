@@ -1,12 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { ChatHistoryItem, Message } from 'types';
 import { useChatActions } from '../chat/ChatContext';
-import { dotGet } from 'components/agent/utils/utils';
+import { dotGet } from 'components/conversationEngine/utils/utils';
 import {
   DEFAULT_HISTORY_LIST_ITEM_FIELDS,
   DEFAULT_HISTORY_MESSAGE_FIELDS,
   DEFAULT_THREAD_ID_PARAM,
-} from 'components/agent/config/agentConfig';
+} from 'components/conversationEngine/config/agentConfig';
 
 function formatHistoryDate(value: any): string {
   if (value == null) {

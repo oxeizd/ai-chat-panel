@@ -7,8 +7,8 @@ import ReactMarkdown from 'react-markdown';
 import 'katex/dist/katex.min.css';
 import { MessageListStyles } from './MessageList';
 import { REMARK_PLUGINS, REHYPE_PLUGINS } from '../utils/markdown/plugins';
-import { downloadFile } from 'components/agent/utils/download';
-import { preprocessMarkdown } from './hooks/utils/preprocess';
+import { downloadFile } from 'components/conversationEngine/utils/download';
+import { preprocessMarkdown } from './utils/preprocess';
 
 interface ChatMessageProps {
   message: {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon, useTheme2 } from '@grafana/ui';
-import { useAutoCollapse } from './useAutoCollapse';
+import { useAutoCollapse } from '../hooks/useAutoCollapse';
 
 interface CollapsibleSectionProps {
   title: string;
