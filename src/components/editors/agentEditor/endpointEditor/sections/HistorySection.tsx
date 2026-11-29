@@ -4,6 +4,11 @@ import { css } from '@emotion/css';
 import { EndpointConfig, ChatHistoryConfig } from 'types';
 import { CommaSeparatedInput } from 'components/editors/shared/CommaSeparatedInput';
 import { Toggle } from 'components/editors/shared/Toggle';
+import {
+  DEFAULT_HISTORY,
+  DEFAULT_HISTORY_SYNC_EVENT_TYPE,
+  DEFAULT_HISTORY_SYNC_MESSAGES_PATH,
+} from 'components/agent/config/defaults';
 
 interface HistorySectionProps {
   endpoint: EndpointConfig;
@@ -18,18 +23,18 @@ const MODE_OPTIONS = [
 const DEFAULT_LOCAL: ChatHistoryConfig = {
   enabled: true,
   mode: 'local',
-  historyField: 'messages',
-  userMessageFields: ['role', 'content'],
-  assistantMessageFields: ['choices[0].delta.role', 'choices[0].delta.content'],
-  maxMessages: 100,
+  historyField: DEFAULT_HISTORY.historyField,
+  userMessageFields: [...DEFAULT_HISTORY.userMessageFields],
+  assistantMessageFields: [...DEFAULT_HISTORY.assistantMessageFields],
+  maxMessages: DEFAULT_HISTORY.maxMessages,
 };
 
 const DEFAULT_SYNC: ChatHistoryConfig = {
   enabled: true,
   mode: 'incoming_sync',
   historySync: {
-    eventType: 'MESSAGES_SNAPSHOT',
-    messagesPath: 'messages',
+    eventType: DEFAULT_HISTORY_SYNC_EVENT_TYPE,
+    messagesPath: DEFAULT_HISTORY_SYNC_MESSAGES_PATH,
   },
 };
 
@@ -127,9 +132,9 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ endpoint, onChan
             <>
               <Field label="History field">
                 <Input
-                  value={rawConfig.historyField ?? 'messages'}
+                  value={rawConfig.historyField ?? DEFAULT_HISTORY.historyField}
                   onChange={(e) => handleLocalFieldChange('historyField', e.currentTarget.value)}
-                  placeholder="messages"
+                  placeholder={DEFAULT_HISTORY.historyField}
                 />
               </Field>
               <CommaSeparatedInput
@@ -147,7 +152,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ endpoint, onChan
               <Field label="Max messages">
                 <Input
                   type="number"
-                  value={rawConfig.maxMessages ?? 100}
+                  value={rawConfig.maxMessages ?? DEFAULT_HISTORY.maxMessages}
                   onChange={(e) => handleLocalFieldChange('maxMessages', parseInt(e.currentTarget.value, 10))}
                 />
               </Field>
@@ -160,14 +165,14 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ endpoint, onChan
                 <Input
                   value={rawConfig.historySync.eventType}
                   onChange={(e) => handleSyncFieldChange('eventType', e.currentTarget.value)}
-                  placeholder="MESSAGES_SNAPSHOT"
+                  placeholder={DEFAULT_HISTORY_SYNC_EVENT_TYPE}
                 />
               </Field>
               <Field label="Messages path in event">
                 <Input
                   value={rawConfig.historySync.messagesPath}
                   onChange={(e) => handleSyncFieldChange('messagesPath', e.currentTarget.value)}
-                  placeholder="messages"
+                  placeholder={DEFAULT_HISTORY_SYNC_MESSAGES_PATH}
                 />
               </Field>
             </>

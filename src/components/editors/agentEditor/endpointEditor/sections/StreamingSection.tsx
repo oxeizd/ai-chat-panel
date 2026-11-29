@@ -3,7 +3,13 @@ import { Field, Input, Combobox, useStyles2 } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { EndpointConfig, StreamingConfig } from 'types';
 import { Toggle } from 'components/editors/shared/Toggle';
-import { DEFAULT_STREAMING } from 'components/agent/config/defaults';
+import {
+  DEFAULT_STREAMING,
+  DEFAULT_TEXT_PATH,
+  DEFAULT_TEXT_EVENT_TYPE,
+  DEFAULT_TEXT_DELTA_FIELD,
+  DEFAULT_DATA_PREFIX,
+} from 'components/agent/config/defaults';
 
 interface StreamingSectionProps {
   endpoint: EndpointConfig;
@@ -82,13 +88,13 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
     }
     if (mode === 'jsonpath') {
       const { textEventType, textDeltaField, ...rest } = config;
-      onChange('streaming', { ...rest, textPath: config.textPath ?? 'choices[0].delta.content' });
+      onChange('streaming', { ...rest, textPath: config.textPath ?? DEFAULT_TEXT_PATH });
     } else {
       const { textPath, ...rest } = config;
       onChange('streaming', {
         ...rest,
-        textEventType: config.textEventType ?? 'TEXT_MESSAGE_CONTENT',
-        textDeltaField: config.textDeltaField ?? 'delta',
+        textEventType: config.textEventType ?? DEFAULT_TEXT_EVENT_TYPE,
+        textDeltaField: config.textDeltaField ?? DEFAULT_TEXT_DELTA_FIELD,
       });
     }
   };
@@ -107,7 +113,7 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
           />
         </Field>
         {extractionMode === 'jsonpath' ? (
-          <Field label="JSON path (dot notation)" description="e.g., choices[0].delta.content">
+          <Field label="JSON path (dot notation)" description={`e.g., ${DEFAULT_TEXT_PATH}`}>
             <Input
               value={config.textPath ?? DEFAULT_STREAMING.textPath}
               onChange={(e) => handleFieldChange('textPath', e.currentTarget.value)}
@@ -115,15 +121,15 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
           </Field>
         ) : (
           <>
-            <Field label="Event type" description="Type field value to filter (e.g., TEXT_MESSAGE_CONTENT)">
+            <Field label="Event type" description={`Type field value to filter (e.g., ${DEFAULT_TEXT_EVENT_TYPE})`}>
               <Input
-                value={config.textEventType ?? 'TEXT_MESSAGE_CONTENT'}
+                value={config.textEventType ?? DEFAULT_TEXT_EVENT_TYPE}
                 onChange={(e) => handleFieldChange('textEventType', e.currentTarget.value)}
               />
             </Field>
-            <Field label="Delta field" description="Field containing the text chunk (e.g., delta)">
+            <Field label="Delta field" description={`Field containing the text chunk (e.g., ${DEFAULT_TEXT_DELTA_FIELD})`}>
               <Input
-                value={config.textDeltaField ?? 'delta'}
+                value={config.textDeltaField ?? DEFAULT_TEXT_DELTA_FIELD}
                 onChange={(e) => handleFieldChange('textDeltaField', e.currentTarget.value)}
               />
             </Field>
@@ -140,7 +146,7 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
         </Field>
         <Field label="Data prefix" description="SSE data prefix (default 'data: ')">
           <Input
-            value={config.dataPrefix ?? 'data: '}
+            value={config.dataPrefix ?? DEFAULT_DATA_PREFIX}
             placeholder="data: "
             onChange={(e) => handleFieldChange('dataPrefix', e.currentTarget.value || undefined)}
           />
@@ -174,7 +180,7 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
       return null;
     }
     return (
-      <Field label="JSON path (dot notation)" description="e.g., choices[0].delta.content">
+      <Field label="JSON path (dot notation)" description={`e.g., ${DEFAULT_TEXT_PATH}`}>
         <Input
           value={config.textPath ?? DEFAULT_STREAMING.textPath}
           onChange={(e) => handleFieldChange('textPath', e.currentTarget.value)}

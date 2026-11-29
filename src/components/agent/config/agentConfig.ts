@@ -1,19 +1,16 @@
 import {
   AgentConfig,
-  ChatHistoryConfig,
   EndpointConfig,
   HistoryListItemFields,
   HistoryMessageFields,
-  PollingConfig,
-  ReasoningConfig,
-  StreamingConfig,
 } from 'types';
-
-// ---------------- Defaults ----------------
-const DEFAULT_POLLING_FALSE: PollingConfig = { enabled: false };
-const DEFAULT_REASONING_FALSE: ReasoningConfig = { enabled: false };
-const DEFAULT_STREAMING_FALSE: StreamingConfig = { enabled: false };
-const DEFAULT_HISTORY_FALSE: ChatHistoryConfig = { enabled: false };
+import {
+  DEFAULT_POLLING_FALSE,
+  DEFAULT_REASONING_FALSE,
+  DEFAULT_STREAMING_FALSE,
+  DEFAULT_HISTORY_FALSE,
+  DEFAULT_FILE_FIELD,
+} from './defaults';
 
 export const DEFAULT_THREAD_ID_CONTEXT_KEY = 'thread_id';
 export const DEFAULT_THREAD_ID_PARAM = 'chatId';
@@ -168,7 +165,7 @@ export function normalizeEndpointConfig(input: Partial<EndpointConfig>, baseUrl?
     historyConfig: input.historyConfig ?? DEFAULT_HISTORY_FALSE,
     reasoning: input.reasoning ?? DEFAULT_REASONING_FALSE,
     url: baseUrl ?? '',
-    fileField: input.fileField ?? 'attachment',
+    fileField: input.fileField ?? DEFAULT_FILE_FIELD,
   };
 
   return merged;

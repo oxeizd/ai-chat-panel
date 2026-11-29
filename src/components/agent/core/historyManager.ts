@@ -1,4 +1,4 @@
-import { DEFAULT_HISTORY } from '../config/defaults';
+import { DEFAULT_HISTORY, DEFAULT_TEXT_PATH, DEFAULT_REASONING_PATH } from '../config/defaults';
 import { dotGet, dotSet } from '../utils/utils';
 import { EventBus } from './eventBus';
 import { TraceStep } from 'types';
@@ -114,11 +114,11 @@ export function saveAssistantMessage(
 
   if (isStreaming) {
     if (replyText !== undefined) {
-      dotSet(sourceData, 'choices[0].delta.content', replyText);
+      dotSet(sourceData, DEFAULT_TEXT_PATH, replyText);
     }
 
     if (reasoningText !== undefined) {
-      dotSet(sourceData, 'choices[0].delta.reasoning', reasoningText);
+      dotSet(sourceData, DEFAULT_REASONING_PATH, reasoningText);
     }
   }
 

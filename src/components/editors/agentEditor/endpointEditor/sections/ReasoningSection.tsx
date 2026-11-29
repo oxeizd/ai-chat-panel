@@ -3,7 +3,12 @@ import { Field, Input, Combobox, useStyles2 } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { EndpointConfig, ReasoningConfig } from 'types';
 import { Toggle } from 'components/editors/shared/Toggle';
-import { DEFAULT_REASONING } from 'components/agent/config/defaults';
+import {
+  DEFAULT_REASONING,
+  DEFAULT_REASONING_EVENT_TYPE,
+  DEFAULT_REASONING_CONTENT_FIELD,
+  DEFAULT_REASONING_RESULT_FIELD,
+} from 'components/agent/config/defaults';
 
 interface ReasoningSectionProps {
   endpoint: EndpointConfig;
@@ -39,9 +44,9 @@ const DEFAULT_EMBEDDED_TAGS: ReasoningConfig = {
 const DEFAULT_SEPARATE: ReasoningConfig = {
   enabled: true,
   type: 'separate',
-  eventType: 'THINKING_START',
-  contentField: 'THINKING_TEXT_MESSAGE_CONTENT',
-  resultField: 'THINKING_END',
+  eventType: DEFAULT_REASONING_EVENT_TYPE,
+  contentField: DEFAULT_REASONING_CONTENT_FIELD,
+  resultField: DEFAULT_REASONING_RESULT_FIELD,
 };
 
 // Type guards
@@ -201,7 +206,7 @@ export const ReasoningSection: React.FC<ReasoningSectionProps> = ({ endpoint, on
               </Field>
               <Field label="Result field (optional, for end marker)">
                 <Input
-                  value={reasoning.resultField ?? ''}
+                  value={reasoning.resultField ?? DEFAULT_REASONING_RESULT_FIELD}
                   onChange={(e) => handleSeparateFieldChange('resultField', e.currentTarget.value)}
                   placeholder="status"
                 />
