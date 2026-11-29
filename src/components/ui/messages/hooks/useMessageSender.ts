@@ -18,6 +18,7 @@ interface SendCallbacks {
   onStep?: (step: TraceStep) => void;
   onFileAttachment?: (file: any) => void;
   onInteractive?: (payload: any) => void;
+  onQuestion?: (payload: any) => void;
 }
 
 export const useMessageSender = ({ agent: agentConfig, user }: UseMessageSenderOptions) => {
@@ -33,6 +34,7 @@ export const useMessageSender = ({ agent: agentConfig, user }: UseMessageSenderO
     onContextUpdate,
     onFileAttachment,
     onInteractive,
+    onQuestion,
     getContextValue,
     setContext,
     runOperation,
@@ -60,6 +62,7 @@ export const useMessageSender = ({ agent: agentConfig, user }: UseMessageSenderO
       },
       onFileAttachment,
       onInteractive,
+      onQuestion,
     },
     callbacksRef: callbacksRef as any,
   });

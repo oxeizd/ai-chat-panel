@@ -146,6 +146,9 @@ export const useChatMessages = (currentAgent: AgentConfig | null, user: GrafanaU
             onInteractive: (payload: any) => {
               setAssistantInteractive(assistantId, payload);
             },
+            onQuestion: (payload: any) => {
+              setAssistantInteractive(assistantId, payload);
+            },
           },
           options?.extraContext
         );

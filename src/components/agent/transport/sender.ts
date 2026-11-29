@@ -88,6 +88,7 @@ export async function sendOperation(
           isStreaming: streamResult.isStreaming,
           streamingReasoningText: streamResult.reasoningText,
           onTrace,
+          question: streamResult.question,
         }
       );
 
@@ -98,6 +99,7 @@ export async function sendOperation(
         isStreaming: true,
         fileAttachment,
         interactive,
+        question: streamResult.question,
       };
     }
     return streamResult;
@@ -163,12 +165,14 @@ async function processApiResponse(
     lastEvent?: any;
     streamingReasoningText?: string;
     onTrace?: (step: TraceStep) => void;
+    question?: InteractivePayload;
   }
 ): Promise<{
   finalReply: any;
   reasoningText?: string;
   fileAttachment?: any;
   interactive?: InteractivePayload;
+  question?: InteractivePayload;
   context: Record<string, any>;
 }> {
   applySaveToContext(context, op.saveToContext, parsedBody);
@@ -228,5 +232,5 @@ async function processApiResponse(
     syncIncomingHistory(context, op.historyConfig, parsedBody, eventBus, options?.onTrace);
   }
 
-  return { finalReply, reasoningText, fileAttachment, interactive, context };
+  return { finalReply, reasoningText, fileAttachment, interactive, question: options?.question, context };
 }

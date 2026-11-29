@@ -131,18 +131,38 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
         )}
         <Field
           label="Event breaks"
-          description="Каждое текстовое событие выводить с новой строки (markdown-перенос \n\n)"
+          description="Output each text event on a new line (markdown line break \n\n)"
         >
           <Toggle
             enabled={config.eventBreaks !== false}
             onChange={() => handleFieldChange('eventBreaks', !(config.eventBreaks !== false))}
           />
         </Field>
-        <Field label="Data prefix" description="Префикс данных в SSE (по умолчанию 'data: ')">
+        <Field label="Data prefix" description="SSE data prefix (default 'data: ')">
           <Input
             value={config.dataPrefix ?? 'data: '}
             placeholder="data: "
             onChange={(e) => handleFieldChange('dataPrefix', e.currentTarget.value || undefined)}
+          />
+        </Field>
+        <Field
+          label="Question event type"
+          description="Event type that triggers a question (InteractivePayload). Leave empty to disable."
+        >
+          <Input
+            value={config.questionEventType ?? ''}
+            placeholder="e.g. QUESTION"
+            onChange={(e) => handleFieldChange('questionEventType', e.currentTarget.value || undefined)}
+          />
+        </Field>
+        <Field
+          label="Question payload path"
+          description="Dot-path to InteractivePayload inside the question event. Empty = use entire event object."
+        >
+          <Input
+            value={config.questionPayloadPath ?? ''}
+            placeholder="e.g. question.payload"
+            onChange={(e) => handleFieldChange('questionPayloadPath', e.currentTarget.value || undefined)}
           />
         </Field>
       </>

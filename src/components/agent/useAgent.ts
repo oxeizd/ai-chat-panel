@@ -129,6 +129,13 @@ export const useAgent = (config: AgentConfig | null) => {
     [agent]
   );
 
+  const onQuestion = useCallback(
+    (handler: (payload: any) => void) => {
+      return agent?.on('question', handler) ?? (() => {});
+    },
+    [agent]
+  );
+
   const getContextValue = useCallback(
     (key: string) => {
       return agent?.getContextValue(key);
@@ -164,6 +171,7 @@ export const useAgent = (config: AgentConfig | null) => {
     setContext,
     onFileAttachment,
     onInteractive,
+    onQuestion,
     runOperation,
     markSessionStarted,
   };

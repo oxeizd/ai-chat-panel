@@ -113,8 +113,12 @@ export type StreamingConfig =
       textDeltaField?: string;
       /** Включить перенос строки между текстовыми сообщениями (event breaks). undefined = по умолчанию включено. */
       eventBreaks?: boolean;
-      /** Префикс данных в SSE (по умолчанию 'data: '). */
+      /** SSE data prefix (default 'data: '). */
       dataPrefix?: string;
+      /** Тип события SSE/JSONL, которое содержит вопрос (InteractivePayload). */
+      questionEventType?: string;
+      /** Dot-path к InteractivePayload внутри события questionEventType (по умолчанию — весь объект события). */
+      questionPayloadPath?: string;
     };
 
 export type ChatHistoryConfig =
@@ -205,6 +209,8 @@ export interface SendResult {
   lastEvent?: any;
   fileAttachment?: any;
   interactive?: InteractivePayload;
+  /** Последний вопрос (InteractivePayload), обнаруженный в стриме по questionEventType. */
+  question?: InteractivePayload;
 }
 
 export interface RequestConfig {
@@ -232,4 +238,5 @@ export type AgentEvent =
   | { type: 'reasoning:end'; payload: string }
   | { type: 'contextUpdate'; payload: Record<string, any> }
   | { type: 'fileAttachment'; payload: any }
-  | { type: 'interactive'; payload: InteractivePayload };
+  | { type: 'interactive'; payload: InteractivePayload }
+  | { type: 'question'; payload: InteractivePayload };

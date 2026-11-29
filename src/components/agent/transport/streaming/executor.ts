@@ -1,7 +1,7 @@
 import { SSEParser, NdjsonParser } from './parsers';
 import { EventBus } from 'components/agent/core/eventBus';
 import { createInitialStreamState, processStreamChunk, finalizeStream } from './processor';
-import { HttpResponse, EndpointConfig, TraceStep, SendResult } from 'types';
+import { HttpResponse, EndpointConfig, InteractivePayload, TraceStep, SendResult } from 'types';
 import { dotGet } from 'components/agent/utils/utils';
 import { finalizeReasoning } from '../reasoning/processor';
 
@@ -17,6 +17,38 @@ function isStreamingEnabled(
  */
 function eventBreaksDelimiter(eventBreaks: boolean | undefined): string {
   return eventBreaks === false ? '' : '\n\n';
+}
+
+/**
+ * Проверяет, является ли событие событием вопроса, и извлекает InteractivePayload.
+ * questionEventType — точное совпадение с parsedEvent.type.
+ * questionPayloadPath — dot-path к InteractivePayload внутри события (если не задан — весь объект).
+ */
+function extractQuestionPayload(
+  parsedEvent: any,
+  questionEventType: string | undefined,
+  questionPayloadPath: string | undefined
+): InteractivePayload | null {
+  if (!questionEventType || !questionEventType) {
+    return null;
+  }
+  if (parsedEvent.type !== questionEventType) {
+    return null;
+  }
+  let raw: any;
+  if (questionPayloadPath) {
+    raw = dotGet(parsedEvent, questionPayloadPath);
+  } else {
+    raw = parsedEvent;
+  }
+  if (raw && typeof raw === 'object') {
+    const hasOptions = Array.isArray(raw.options) && raw.options.length > 0;
+    const hasFields = Array.isArray(raw.fields) && raw.fields.length > 0;
+    if (hasOptions || hasFields) {
+      return raw as InteractivePayload;
+    }
+  }
+  return null;
 }
 
 export async function handleStreamingResponse(
@@ -40,6 +72,7 @@ export async function handleStreamingResponse(
       reasoningText: result.reasoningText,
       isStreaming: true,
       lastEvent: result.lastEvent,
+      question: result.lastQuestion,
     };
   }
 
@@ -52,6 +85,7 @@ export async function handleStreamingResponse(
       reasoningText: result.reasoningText,
       isStreaming: true,
       lastEvent: result.lastEvent,
+      question: result.lastQuestion,
     };
   }
 
@@ -67,12 +101,13 @@ async function handleSSEStream(
   context: Record<string, any>,
   eventBus: EventBus,
   onTrace?: (step: TraceStep) => void
-): Promise<{ reply: string; reasoningText: string | undefined; context: Record<string, any>; lastEvent: any }> {
+): Promise<{ reply: string; reasoningText: string | undefined; context: Record<string, any>; lastEvent: any; lastQuestion: InteractivePayload | undefined }> {
   if (!res.body) {
     throw new Error('SSE response has no body');
   }
 
   let lastEvent: any;
+  let lastQuestion: InteractivePayload | undefined;
   let state = createInitialStreamState();
 
   const streaming = op.streaming;
@@ -171,6 +206,13 @@ async function handleSSEStream(
           continue;
         }
 
+        // Проверяем событие вопроса и извлекаем InteractivePayload
+        const questionPayload = extractQuestionPayload(parsedEvent, streaming.questionEventType, streaming.questionPayloadPath);
+        if (questionPayload) {
+          eventBus.emit('question', questionPayload);
+          lastQuestion = questionPayload;
+        }
+
         let textDelta: string | null = null;
         if (textEventType) {
           if (parsedEvent.type === textEventType) {
@@ -213,6 +255,13 @@ async function handleSSEStream(
       }
       try {
         const parsedEvent = JSON.parse(msg.data);
+
+        // Проверяем событие вопроса и извлекаем InteractivePayload
+        const questionPayload = extractQuestionPayload(parsedEvent, streaming.questionEventType, streaming.questionPayloadPath);
+        if (questionPayload) {
+          eventBus.emit('question', questionPayload);
+          lastQuestion = questionPayload;
+        }
 
         let textDelta: string | null = null;
         if (textEventType) {
@@ -258,6 +307,7 @@ async function handleSSEStream(
       reply: state.fullReply,
       reasoningText: state.reasoningState.fullText,
       lastEvent,
+      lastQuestion,
       context,
     };
   } finally {
@@ -274,7 +324,7 @@ async function handleNdjsonStream(
   context: Record<string, any>,
   eventBus: EventBus,
   onTrace?: (step: TraceStep) => void
-): Promise<{ reply: string; reasoningText: string | undefined; context: Record<string, any>; lastEvent: any }> {
+): Promise<{ reply: string; reasoningText: string | undefined; context: Record<string, any>; lastEvent: any; lastQuestion: InteractivePayload | undefined }> {
   if (!res.body) {
     throw new Error('NDJSON response has no body');
   }
@@ -284,6 +334,7 @@ async function handleNdjsonStream(
   const parser = new NdjsonParser();
   let state = createInitialStreamState();
   let lastEvent: any;
+  let lastQuestion: InteractivePayload | undefined;
   const streaming = op.streaming;
   if (!isStreamingEnabled(streaming)) {
     throw new Error('Streaming config missing');
@@ -311,6 +362,13 @@ async function handleNdjsonStream(
         }
         lastEvent = obj;
 
+        // Проверяем событие вопроса и извлекаем InteractivePayload
+        const questionPayload = extractQuestionPayload(obj, streaming.questionEventType, streaming.questionPayloadPath);
+        if (questionPayload) {
+          eventBus.emit('question', questionPayload);
+          lastQuestion = questionPayload;
+        }
+
         let textDelta: string | null = null;
         if (textPath) {
           textDelta = dotGet(obj, textPath);
@@ -336,6 +394,12 @@ async function handleNdjsonStream(
 
     const finalObjects = parser.flush();
     for (const obj of finalObjects) {
+      // Проверяем событие вопроса и извлекаем InteractivePayload
+      const questionPayload = extractQuestionPayload(obj, streaming.questionEventType, streaming.questionPayloadPath);
+      if (questionPayload) {
+        eventBus.emit('question', questionPayload);
+        lastQuestion = questionPayload;
+      }
       state = processStreamChunk(obj, op, context, state, eventBus, { onTrace, eventType: obj.type });
     }
 
@@ -354,6 +418,7 @@ async function handleNdjsonStream(
       reply: state.fullReply,
       reasoningText: state.reasoningState.fullText,
       lastEvent,
+      lastQuestion,
       context,
     };
   } finally {

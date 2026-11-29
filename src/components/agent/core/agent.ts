@@ -131,6 +131,12 @@ export class Agent {
         this.bus.emit('interactive', interactive);
       }
 
+      const question = lastStep?.question;
+
+      if (question) {
+        this.bus.emit('question', question);
+      }
+
       this.bus.emit('contextUpdate', { ...this.session.context });
 
       return reply;
