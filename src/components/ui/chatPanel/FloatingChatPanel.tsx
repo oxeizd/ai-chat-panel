@@ -7,7 +7,7 @@ import { FloatingChat } from './FloatingChat';
 import { useChatActions, useChatState } from '../chat/ChatContext';
 
 export const FloatingChatPanel: React.FC = () => {
-  const { messages, isChatOpen, isFullscreen } = useChatState();
+  const { messages, pendingInteractive, isChatOpen, isFullscreen } = useChatState();
   const {
     sendMessage,
     maxWidth,
@@ -48,7 +48,7 @@ export const FloatingChatPanel: React.FC = () => {
   }, [isChatOpen, openChat]);
 
   const hasHistory = messages.length > 0;
-  const continueMode = !isChatOpen && hasHistory;
+  const continueMode = !isChatOpen && (hasHistory || !!pendingInteractive);
 
   const wrapperStyle = cx(
     styles.base.normalWrapper,

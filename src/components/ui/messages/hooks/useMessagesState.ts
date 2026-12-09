@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { InteractivePayload, Message } from 'types';
-import { generateMessageId } from './utils/idGenerators';
+import { generateMessageId } from '../utils/idGenerators';
 
 export const useMessagesState = () => {
   const [messages, setMessages] = useState<Message[]>([]);

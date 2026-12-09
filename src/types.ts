@@ -1,4 +1,6 @@
-import { AgentConfig } from 'components/agent/config/types';
+import { AgentConfig } from 'components/conversationEngine/config/types';
+
+export * from 'components/conversationEngine/config/types';
 
 export interface PanelOptions {
   chatMode?: 'floating' | 'inline' | 'button';
@@ -24,5 +26,3 @@ export interface PanelOptions {
   debug?: boolean;
   testMessageButton?: boolean;
 }
-
-export * from 'components/agent/config/types';
