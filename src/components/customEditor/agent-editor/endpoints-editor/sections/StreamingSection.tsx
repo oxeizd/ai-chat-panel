@@ -1,7 +1,6 @@
 import React from 'react';
-import { Field, Input, Combobox, useStyles2 } from '@grafana/ui';
+import { Field, Input, Combobox, Switch, useStyles2 } from '@grafana/ui';
 import { EndpointConfig, StreamingConfig } from 'types';
-import { Toggle } from 'components/editors/shared/Toggle';
 import {
   DEFAULT_STREAMING,
   DEFAULT_TEXT_PATH,
@@ -9,7 +8,7 @@ import {
   DEFAULT_TEXT_DELTA_FIELD,
   DEFAULT_DATA_PREFIX,
 } from 'components/conversationEngine/config/defaults';
-import { getSectionStyles, getSectionHeaderStyles } from 'components/editors/shared/sectionStyles';
+import { getSectionStyles, getSectionHeaderStyles } from 'components/customEditor/shared/sectionStyles';
 
 interface StreamingSectionProps {
   endpoint: EndpointConfig;
@@ -19,6 +18,7 @@ interface StreamingSectionProps {
 const PARSE_STRATEGY_OPTIONS = [
   { label: 'SSE (Server-Sent Events)', value: 'sse' },
   { label: 'JSON Lines (jsonl)', value: 'jsonl' },
+  { label: 'AG-UI', value: 'ag-ui' },
 ];
 
 const EXTRACTION_MODE_OPTIONS = [
@@ -26,7 +26,7 @@ const EXTRACTION_MODE_OPTIONS = [
   { label: 'Event type + field', value: 'eventfield' },
 ];
 
-function getDefaultConfig(strategy: 'sse' | 'jsonl'): StreamingConfig & { enabled: true } {
+function getDefaultConfig(strategy: 'sse' | 'jsonl' | 'ag-ui'): StreamingConfig & { enabled: true } {
   if (strategy === 'sse') {
     return {
       enabled: true,
@@ -36,7 +36,7 @@ function getDefaultConfig(strategy: 'sse' | 'jsonl'): StreamingConfig & { enable
   }
   return {
     enabled: true,
-    parseStrategy: 'jsonl',
+    parseStrategy: strategy,
     textPath: DEFAULT_STREAMING.textPath,
   };
 }
@@ -47,8 +47,8 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
   const enabled = streaming?.enabled === true;
   const config = enabled ? streaming : null;
 
-  const handleToggle = () => {
-    onChange('streaming', enabled ? { enabled: false } : getDefaultConfig('sse'));
+  const handleToggle = (nextEnabled: boolean) => {
+    onChange('streaming', nextEnabled ? getDefaultConfig('sse') : { enabled: false });
   };
 
   const handleStrategyChange = (strategyValue: string) => {
@@ -65,7 +65,7 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
   const extractionMode = config?.textEventType ? 'eventfield' : 'jsonpath';
 
   const handleExtractionModeChange = (mode: string) => {
-    if (!config || config.parseStrategy !== 'sse') {
+    if (!config || (config.parseStrategy !== 'sse' && config.parseStrategy !== 'ag-ui')) {
       return;
     }
     if (mode === 'jsonpath') {
@@ -121,10 +121,15 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
           </>
         )}
         <Field label="Event breaks" description="Output each text event on a new line (markdown line break \n\n)">
-          <Toggle
-            enabled={config.eventBreaks !== false}
-            onChange={() => handleFieldChange('eventBreaks', !(config.eventBreaks !== false))}
-          />
+          <span
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              handleFieldChange('eventBreaks', config.eventBreaks === false);
+            }}
+          >
+            <Switch value={config.eventBreaks !== false} />
+          </span>
         </Field>
         <Field label="Data prefix" description="SSE data prefix (default 'data: ')">
           <Input
@@ -178,6 +183,12 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
     switch (config.parseStrategy) {
       case 'sse':
         return renderSseFields();
+      case 'ag-ui':
+        return (
+          <Field description="AG-UI определяет типы событий, JSON path, data prefix и интерактивные события автоматически.">
+            <div>AG-UI использует стандартный SSE transport и официальный формат событий.</div>
+          </Field>
+        );
       case 'jsonl':
         return renderJsonlFields();
       default:
@@ -189,7 +200,15 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={getSectionHeaderStyles().title}>📡 Streaming</div>
-        <Toggle enabled={enabled} onChange={handleToggle} />
+        <span
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handleToggle(!enabled);
+          }}
+        >
+          <Switch value={enabled} />
+        </span>
       </div>
       {enabled && config && (
         <div className={styles.fields}>
@@ -197,7 +216,7 @@ export const StreamingSection: React.FC<StreamingSectionProps> = ({ endpoint, on
             <Combobox
               options={PARSE_STRATEGY_OPTIONS}
               value={config.parseStrategy}
-              onChange={(opt) => handleStrategyChange(opt?.value)}
+              onChange={(opt) => handleStrategyChange(opt?.value ?? 'sse')}
             />
           </Field>
           {renderStrategyFields()}

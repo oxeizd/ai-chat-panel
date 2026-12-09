@@ -11,8 +11,8 @@ import {
   TextArea,
 } from '@grafana/ui';
 import { HistoryListItemFields, HistoryMessageFields } from 'types';
-import { CollapsibleSection } from 'components/editors/shared/CollapsibleSection';
-import { PlainCollapsible } from 'components/editors/shared/PlainCollapsible';
+import { CollapsibleSection } from 'components/customEditor/shared/CollapsibleSection';
+import { PlainCollapsible } from 'components/customEditor/shared/PlainCollapsible';
 
 type SuggestionsSource = 'static' | 'dynamic_once' | 'dynamic_per_reply';
 

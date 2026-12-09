@@ -1,14 +1,13 @@
 import React, { useCallback } from 'react';
-import { Field, Input, Combobox, useStyles2 } from '@grafana/ui';
+import { Field, Input, Combobox, Switch, useStyles2 } from '@grafana/ui';
 import { EndpointConfig, ChatHistoryConfig } from 'types';
-import { CommaSeparatedInput } from 'components/editors/shared/CommaSeparatedInput';
-import { Toggle } from 'components/editors/shared/Toggle';
+import { CommaSeparatedInput } from 'components/customEditor/shared/CommaSeparatedInput';
 import {
   DEFAULT_HISTORY,
   DEFAULT_HISTORY_SYNC_EVENT_TYPE,
   DEFAULT_HISTORY_SYNC_MESSAGES_PATH,
 } from 'components/conversationEngine/config/defaults';
-import { getSectionStyles, getSectionHeaderStyles } from 'components/editors/shared/sectionStyles';
+import { getSectionStyles, getSectionHeaderStyles } from 'components/customEditor/shared/sectionStyles';
 
 interface HistorySectionProps {
   endpoint: EndpointConfig;
@@ -57,9 +56,12 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ endpoint, onChan
   const enabled = isHistoryEnabled(rawConfig);
   const currentMode = enabled && rawConfig.mode === 'incoming_sync' ? 'incoming_sync' : 'local';
 
-  const handleToggle = useCallback(() => {
-    onChange('historyConfig', enabled ? { enabled: false } : DEFAULT_LOCAL);
-  }, [enabled, onChange]);
+  const handleToggle = useCallback(
+    (nextEnabled: boolean) => {
+      onChange('historyConfig', nextEnabled ? DEFAULT_LOCAL : { enabled: false });
+    },
+    [enabled, onChange]
+  );
 
   const handleModeChange = useCallback(
     (mode: 'local' | 'incoming_sync') => {
@@ -98,7 +100,15 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ endpoint, onChan
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={getSectionHeaderStyles().title}> Conversation History</div>
-        <Toggle enabled={enabled} onChange={handleToggle} />
+        <span
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handleToggle(!enabled);
+          }}
+        >
+          <Switch value={enabled} />
+        </span>
       </div>
 
       {enabled && (

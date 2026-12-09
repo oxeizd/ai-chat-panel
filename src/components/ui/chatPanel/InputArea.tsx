@@ -1,5 +1,5 @@
 import ReactDOM from 'react-dom';
-import React, { forwardRef, memo, useEffect, useCallback, useMemo } from 'react';
+import React, { forwardRef, memo, useCallback, useMemo } from 'react';
 import { cx } from '@emotion/css';
 import { Input, Button, Dropdown, useTheme2 } from '@grafana/ui';
 import { useFloating, autoUpdate, flip, offset, size } from '@floating-ui/react';
@@ -78,12 +78,6 @@ export const InputArea = memo(
       ],
       whileElementsMounted: autoUpdate,
     });
-
-    useEffect(() => {
-      if (inputRef.current) {
-        refs.setReference(inputRef.current);
-      }
-    }, [inputRef, refs]);
 
     const handleSuggestionClick = useCallback(
       (suggestion: string) => {
@@ -197,8 +191,9 @@ export const InputArea = memo(
       );
     }, [showPopup, suggestions, styles, floatingStyles, refs, popupRef, handleSuggestionClick, selectedAgent]);
 
-    const hasFieldsForm = !!pendingInteractive?.payload.fields?.length;
-    const hasOptions = !!pendingInteractive?.payload.options?.length;
+    // Keep collapsed floating mode compact; controls are shown after opening.
+    const hasFieldsForm = !continueMode && !!pendingInteractive?.payload.fields?.length;
+    const hasOptions = !continueMode && !!pendingInteractive?.payload.options?.length;
 
     let inputSlot: React.ReactNode;
     if (hasFieldsForm) {
@@ -222,7 +217,10 @@ export const InputArea = memo(
         <div style={{ position: 'relative', width: '100%' }}>
           <div className={inlineWrapperStyle}>
             <Input
-              ref={inputRef}
+              ref={(node) => {
+                inputRef.current = node;
+                refs.setReference(node);
+              }}
               className={styles.input.box}
               value={inputValue}
               onChange={(e) => setInputValue(e.currentTarget.value)}

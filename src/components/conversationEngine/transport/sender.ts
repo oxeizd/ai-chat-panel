@@ -89,6 +89,7 @@ export async function sendOperation(
           streamingReasoningText: streamResult.reasoningText,
           onTrace,
           question: streamResult.question,
+          messagesSnapshot: streamResult.messagesSnapshot,
         }
       );
 
@@ -100,6 +101,7 @@ export async function sendOperation(
         fileAttachment,
         interactive,
         question: streamResult.question,
+        messagesSnapshot: streamResult.messagesSnapshot,
       };
     }
     return streamResult;
@@ -166,6 +168,7 @@ async function processApiResponse(
     streamingReasoningText?: string;
     onTrace?: (step: TraceStep) => void;
     question?: InteractivePayload;
+    messagesSnapshot?: any[];
   }
 ): Promise<{
   finalReply: any;
@@ -194,6 +197,10 @@ async function processApiResponse(
 
   if (options?.isStreaming) {
     rawBody = options?.lastEvent;
+  }
+
+  if (options?.messagesSnapshot) {
+    context.__messagesSnapshot = options.messagesSnapshot;
   }
 
   let fileAttachment: any = undefined;

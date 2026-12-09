@@ -1,10 +1,9 @@
 import React from 'react';
-import { Field, Input } from '@grafana/ui';
+import { Field, Input, Switch } from '@grafana/ui';
 import { EndpointConfig, PollingConfig } from 'types';
-import { CommaSeparatedInput } from 'components/editors/shared/CommaSeparatedInput';
-import { Toggle } from 'components/editors/shared/Toggle';
+import { CommaSeparatedInput } from 'components/customEditor/shared/CommaSeparatedInput';
 import { DEFAULT_POLLING } from 'components/conversationEngine/config/defaults';
-import { getSectionHeaderStyles } from 'components/editors/shared/sectionStyles';
+import { getSectionHeaderStyles } from 'components/customEditor/shared/sectionStyles';
 
 interface PollingSectionProps {
   endpoint: EndpointConfig;
@@ -19,8 +18,8 @@ export const PollingSection: React.FC<PollingSectionProps> = ({ endpoint, onChan
   const polling: PollingConfig = endpoint.polling ?? { enabled: false };
   const enabled = isPollingEnabled(polling);
 
-  const handlePollingChange = () => {
-    onChange('polling', enabled ? { enabled: false } : { enabled: true });
+  const handlePollingChange = (nextEnabled: boolean) => {
+    onChange('polling', nextEnabled ? { enabled: true } : { enabled: false });
   };
 
   const handlePollingFieldChange = (field: keyof Extract<PollingConfig, { enabled: true }>, val: any) => {
@@ -39,7 +38,15 @@ export const PollingSection: React.FC<PollingSectionProps> = ({ endpoint, onChan
     <div style={{ marginTop: '16px' }}>
       <div className={getSectionHeaderStyles().wrapper}>
         <div className={getSectionHeaderStyles().title}>⏱ Result polling</div>
-        <Toggle enabled={enabled} onChange={handlePollingChange} />
+        <span
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handlePollingChange(!enabled);
+          }}
+        >
+          <Switch value={enabled} />
+        </span>
       </div>
       {enabled && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' }}>

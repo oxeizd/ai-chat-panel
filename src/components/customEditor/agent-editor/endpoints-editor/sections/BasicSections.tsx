@@ -1,6 +1,6 @@
 import React from 'react';
 import { EndpointConfig } from 'types';
-import { JsonEditor } from 'components/editors/shared/JsonEditor';
+import { JsonEditor } from 'components/customEditor/shared/JsonEditor';
 
 interface HeadersSectionProps {
   endpoint: EndpointConfig;

@@ -10,6 +10,7 @@ interface AgentEventsCallbacks {
   onFileAttachment?: (file: FileAttachment) => void;
   onInteractive?: (payload: any) => void;
   onQuestion?: (payload: any) => void;
+  onMessagesSnapshot?: (messages: any[]) => void;
 }
 
 interface UseAgentEventsOptions {
@@ -22,6 +23,7 @@ interface UseAgentEventsOptions {
     onFileAttachment?: (handler: (file: FileAttachment) => void) => () => void;
     onInteractive?: (handler: (payload: any) => void) => () => void;
     onQuestion?: (handler: (payload: any) => void) => () => void;
+    onMessagesSnapshot?: (handler: (messages: any[]) => void) => () => void;
   } | null;
   callbacksRef: React.MutableRefObject<AgentEventsCallbacks>;
 }
@@ -95,6 +97,12 @@ export const useAgentEvents = ({ subscriptions, callbacksRef }: UseAgentEventsOp
         subscriptions.onQuestion((payload) => {
           callbacksRef.current.onQuestion?.(payload);
         })
+      );
+    }
+
+    if (subscriptions.onMessagesSnapshot) {
+      unsubFunctions.push(
+        subscriptions.onMessagesSnapshot((messages) => callbacksRef.current.onMessagesSnapshot?.(messages))
       );
     }
 

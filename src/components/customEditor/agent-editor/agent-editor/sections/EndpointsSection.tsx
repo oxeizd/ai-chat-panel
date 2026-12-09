@@ -14,11 +14,14 @@ export const EndpointsSection: React.FC<EndpointsSectionProps> = ({ endpoints, o
     const newEndpoint: EndpointConfig = {
       operation: '',
       method: 'POST',
-      path: '',
-      body: {},
+      path: '/',
+      body: null,
       saveToContext: [],
       polling: { enabled: false },
-      headers: {},
+      streaming: { enabled: false },
+      reasoning: { enabled: false },
+      historyConfig: { enabled: false },
+      headers: null,
       replyField: '',
     };
     onChange([...endpoints, newEndpoint]);
@@ -32,6 +35,7 @@ export const EndpointsSection: React.FC<EndpointsSectionProps> = ({ endpoints, o
 
   const removeEndpoint = (index: number) => {
     const newEndpoints = endpoints.filter((_, i) => i !== index);
+    endpointRefs.current.splice(index, 1);
     onChange(newEndpoints);
   };
 

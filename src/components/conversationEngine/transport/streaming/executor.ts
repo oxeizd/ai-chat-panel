@@ -1,7 +1,8 @@
 import { SSEParser, NdjsonParser } from './parsers';
 import { EventBus } from 'components/conversationEngine/core/eventBus';
 import { createInitialStreamState, processStreamChunk, finalizeStream } from './processor';
-import { HttpResponse, EndpointConfig, InteractivePayload, TraceStep, SendResult } from 'types';
+import { HttpResponse, EndpointConfig, InteractivePayload, QuestionRequest, TraceStep, SendResult } from 'types';
+import { messagesSnapshotFromEvent, interruptEventToQuestion } from '../agui/mapper';
 import { dotGet } from 'components/conversationEngine/utils/utils';
 import { finalizeReasoning } from '../reasoning/processor';
 
@@ -19,6 +20,14 @@ function eventBreaksDelimiter(eventBreaks: boolean | undefined): string {
   return eventBreaks === false ? '' : '\n\n';
 }
 
+function chartMarkdownFromAgUiEvent(event: any, enabled: boolean): string | null {
+  if (!enabled || event?.type !== 'CUSTOM' || !event.chart || typeof event.chart !== 'object') {
+    return null;
+  }
+
+  return `\n\n\`\`\`chart\n${JSON.stringify(event.chart)}\n\`\`\``;
+}
+
 /**
  * Проверяет, является ли событие событием вопроса, и извлекает InteractivePayload.
  * questionEventType — точное совпадение с parsedEvent.type.
@@ -29,7 +38,7 @@ function extractQuestionPayload(
   questionEventType: string | undefined,
   questionPayloadPath: string | undefined
 ): InteractivePayload | null {
-  if (!questionEventType || !questionEventType) {
+  if (!questionEventType) {
     return null;
   }
   if (parsedEvent.type !== questionEventType) {
@@ -42,10 +51,17 @@ function extractQuestionPayload(
     raw = parsedEvent;
   }
   if (raw && typeof raw === 'object') {
-    const hasOptions = Array.isArray(raw.options) && raw.options.length > 0;
-    const hasFields = Array.isArray(raw.fields) && raw.fields.length > 0;
+    // The existing mock/backend format uses AG-UI ACTIVITY_SNAPSHOT content
+    // (`actions` + `form`). Normalize it to the internal question contract.
+    const normalized = {
+      ...raw,
+      options: raw.options ?? raw.actions,
+      fields: raw.fields ?? raw.form,
+    };
+    const hasOptions = Array.isArray(normalized.options) && normalized.options.length > 0;
+    const hasFields = Array.isArray(normalized.fields) && normalized.fields.length > 0;
     if (hasOptions || hasFields) {
-      return raw as InteractivePayload;
+      return { id: String(raw.id ?? `question_${Date.now()}`), ...normalized, source: 'custom' } as QuestionRequest;
     }
   }
   return null;
@@ -63,7 +79,7 @@ export async function handleStreamingResponse(
     return { ok: false, error: 'streaming not enabled' };
   }
 
-  if (streaming.parseStrategy === 'sse') {
+  if (streaming.parseStrategy === 'sse' || streaming.parseStrategy === 'ag-ui') {
     const result = await handleSSEStream(op, response, context, eventBus, onTrace);
     return {
       ok: true,
@@ -73,6 +89,7 @@ export async function handleStreamingResponse(
       isStreaming: true,
       lastEvent: result.lastEvent,
       question: result.lastQuestion,
+      messagesSnapshot: result.messagesSnapshot,
     };
   }
 
@@ -86,6 +103,7 @@ export async function handleStreamingResponse(
       isStreaming: true,
       lastEvent: result.lastEvent,
       question: result.lastQuestion,
+      messagesSnapshot: result.messagesSnapshot,
     };
   }
 
@@ -107,6 +125,7 @@ async function handleSSEStream(
   context: Record<string, any>;
   lastEvent: any;
   lastQuestion: InteractivePayload | undefined;
+  messagesSnapshot?: any[];
 }> {
   if (!res.body) {
     throw new Error('SSE response has no body');
@@ -114,6 +133,7 @@ async function handleSSEStream(
 
   let lastEvent: any;
   let lastQuestion: InteractivePayload | undefined;
+  let messagesSnapshot: any[] | undefined;
   let state = createInitialStreamState();
 
   const streaming = op.streaming;
@@ -124,9 +144,10 @@ async function handleSSEStream(
     throw new Error('Streaming config missing');
   }
 
-  const textPath = streaming.textPath;
-  const textEventType = streaming.textEventType;
-  const textDeltaField = streaming.textDeltaField;
+  const isAgUi = streaming.parseStrategy === 'ag-ui';
+  const textPath = isAgUi ? undefined : streaming.textPath;
+  const textEventType = isAgUi ? 'TEXT_MESSAGE_CONTENT' : streaming.textEventType;
+  const textDeltaField = isAgUi ? 'delta' : streaming.textDeltaField;
   // Стандартный SSE: сообщения разделяются пустой линией; настраивается только префикс данных.
   const parser = new SSEParser({ dataPrefix: streaming.dataPrefix });
 
@@ -207,17 +228,27 @@ async function handleSSEStream(
         try {
           parsedEvent = JSON.parse(msg.data);
           lastEvent = parsedEvent;
+          const snapshot = messagesSnapshotFromEvent(parsedEvent);
+          if (snapshot) {
+            messagesSnapshot = snapshot.messages;
+            eventBus.emit('messagesSnapshot', snapshot.messages);
+          }
+          const agUiQuestion = interruptEventToQuestion(parsedEvent);
+          if (agUiQuestion) {
+            eventBus.emit('question', agUiQuestion);
+            lastQuestion = agUiQuestion;
+          }
         } catch {
           onTrace?.({ type: 'sse_parse_error', timestamp: Date.now(), rawLine: msg.data });
           continue;
         }
 
         // Проверяем событие вопроса и извлекаем InteractivePayload
-        const questionPayload = extractQuestionPayload(
-          parsedEvent,
-          streaming.questionEventType,
-          streaming.questionPayloadPath
-        );
+        const questionPayload =
+          extractQuestionPayload(parsedEvent, streaming.questionEventType, streaming.questionPayloadPath) ||
+          (streaming.parseStrategy === 'ag-ui' && parsedEvent.type === 'ACTIVITY_SNAPSHOT'
+            ? extractQuestionPayload(parsedEvent, 'ACTIVITY_SNAPSHOT', 'content')
+            : null);
         if (questionPayload) {
           eventBus.emit('question', questionPayload);
           lastQuestion = questionPayload;
@@ -249,6 +280,11 @@ async function handleSSEStream(
           currentTextMessageId = undefined;
           lastTextEventType = undefined;
         }
+
+        const chartMarkdown = chartMarkdownFromAgUiEvent(parsedEvent, isAgUi);
+        if (chartMarkdown) {
+          emitTextDelta(chartMarkdown, parsedEvent);
+        }
         prevEventType = parsedEvent.type;
 
         state = processStreamChunk(parsedEvent, op, context, state, eventBus, {
@@ -267,11 +303,11 @@ async function handleSSEStream(
         const parsedEvent = JSON.parse(msg.data);
 
         // Проверяем событие вопроса и извлекаем InteractivePayload
-        const questionPayload = extractQuestionPayload(
-          parsedEvent,
-          streaming.questionEventType,
-          streaming.questionPayloadPath
-        );
+        const questionPayload =
+          extractQuestionPayload(parsedEvent, streaming.questionEventType, streaming.questionPayloadPath) ||
+          (streaming.parseStrategy === 'ag-ui' && parsedEvent.type === 'ACTIVITY_SNAPSHOT'
+            ? extractQuestionPayload(parsedEvent, 'ACTIVITY_SNAPSHOT', 'content')
+            : null);
         if (questionPayload) {
           eventBus.emit('question', questionPayload);
           lastQuestion = questionPayload;
@@ -296,6 +332,10 @@ async function handleSSEStream(
           sawStartEndEvents = true;
           currentTextMessageId = undefined;
           lastTextEventType = undefined;
+        }
+        const chartMarkdown = chartMarkdownFromAgUiEvent(parsedEvent, isAgUi);
+        if (chartMarkdown) {
+          emitTextDelta(chartMarkdown, parsedEvent);
         }
         prevEventType = parsedEvent.type;
 
@@ -322,6 +362,7 @@ async function handleSSEStream(
       reasoningText: state.reasoningState.fullText,
       lastEvent,
       lastQuestion,
+      messagesSnapshot,
       context,
     };
   } finally {
@@ -344,6 +385,7 @@ async function handleNdjsonStream(
   context: Record<string, any>;
   lastEvent: any;
   lastQuestion: InteractivePayload | undefined;
+  messagesSnapshot?: any[];
 }> {
   if (!res.body) {
     throw new Error('NDJSON response has no body');
@@ -355,12 +397,14 @@ async function handleNdjsonStream(
   let state = createInitialStreamState();
   let lastEvent: any;
   let lastQuestion: InteractivePayload | undefined;
+  let messagesSnapshot: any[] | undefined;
   const streaming = op.streaming;
   if (!isStreamingEnabled(streaming)) {
     throw new Error('Streaming config missing');
   }
 
-  const textPath = streaming.textPath;
+  const isAgUi = streaming.parseStrategy === 'ag-ui';
+  const textPath = isAgUi ? undefined : streaming.textPath;
   // event breaks: по умолчанию каждое текстовое сообщение с новой строки; false — склейка без переносов.
   // В jsonl дельты одного сообщения (например choices[0].delta.content) обычно идут непрерывным потоком,
   // поэтому дефолт для jsonl — без переносов; перенос добавляется только при явном eventBreaks === true.
@@ -381,6 +425,16 @@ async function handleNdjsonStream(
           rawMessages.push(JSON.stringify(obj));
         }
         lastEvent = obj;
+        const snapshot = messagesSnapshotFromEvent(obj);
+        if (snapshot) {
+          messagesSnapshot = snapshot.messages;
+          eventBus.emit('messagesSnapshot', snapshot.messages);
+        }
+        const agUiQuestion = interruptEventToQuestion(obj);
+        if (agUiQuestion) {
+          eventBus.emit('question', agUiQuestion);
+          lastQuestion = agUiQuestion;
+        }
 
         // Проверяем событие вопроса и извлекаем InteractivePayload
         const questionPayload = extractQuestionPayload(obj, streaming.questionEventType, streaming.questionPayloadPath);
@@ -439,6 +493,7 @@ async function handleNdjsonStream(
       reasoningText: state.reasoningState.fullText,
       lastEvent,
       lastQuestion,
+      messagesSnapshot,
       context,
     };
   } finally {

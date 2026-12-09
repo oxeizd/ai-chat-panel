@@ -73,6 +73,32 @@ export interface InteractivePayload {
   submitLabel?: string;
 }
 
+export interface JsonSchema {
+  type?: string;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+  [key: string]: unknown;
+}
+
+/** Canonical AG-UI-compatible question contract used by the UI. */
+export interface QuestionRequest extends InteractivePayload {
+  id: string;
+  kind?: 'input' | 'approval' | 'selection' | 'form';
+  message?: string;
+  reason?: string;
+  toolCallId?: string;
+  responseSchema?: JsonSchema;
+  metadata?: Record<string, unknown>;
+  source?: 'ag-ui' | 'custom';
+}
+
+export interface QuestionAnswer {
+  questionId: string;
+  status: 'resolved' | 'cancelled';
+  payload?: unknown;
+}
+
 export interface EndpointConfig {
   operation: string;
   method: string;
@@ -107,7 +133,7 @@ export type StreamingConfig =
   | { enabled: false }
   | {
       enabled: true;
-      parseStrategy: 'sse' | 'jsonl';
+      parseStrategy: 'sse' | 'jsonl' | 'ag-ui';
       textPath?: string;
       textEventType?: string;
       textDeltaField?: string;
@@ -215,6 +241,7 @@ export interface SendResult {
   interactive?: InteractivePayload;
   /** Последний вопрос (InteractivePayload), обнаруженный в стриме по questionEventType. */
   question?: InteractivePayload;
+  messagesSnapshot?: any[];
 }
 
 export interface RequestConfig {
@@ -243,4 +270,5 @@ export type AgentEvent =
   | { type: 'contextUpdate'; payload: Record<string, any> }
   | { type: 'fileAttachment'; payload: any }
   | { type: 'interactive'; payload: InteractivePayload }
-  | { type: 'question'; payload: InteractivePayload };
+  | { type: 'question'; payload: InteractivePayload }
+  | { type: 'messagesSnapshot'; payload: any[] };

@@ -1,38 +1,26 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgentConfig, TraceStep } from 'types';
 import { Agent } from './core/agent';
 
 export const useAgent = (config: AgentConfig | null) => {
-  const [agent, setAgent] = useState<Agent | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [agentError, setAgentError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (config) {
-      try {
-        const newAgent = new Agent(config);
-
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setAgent(newAgent);
-
-        setAgentError(null);
-      } catch (error) {
-        console.error('Failed to initialize agent from config:', error, config);
-
-        setAgent(null);
-
-        setAgentError(error instanceof Error ? error.message : String(error));
-      }
-    } else {
-      setAgent(null);
-
-      setAgentError(null);
+  const { agent, agentError } = useMemo(() => {
+    if (!config) {
+      return { agent: null, agentError: null };
     }
 
-    return () => {
-      setAgent(null);
-    };
+    try {
+      return { agent: new Agent(config), agentError: null };
+    } catch (error) {
+      console.error('Failed to initialize agent from config:', error, config);
+      return {
+        agent: null,
+        agentError: error instanceof Error ? error.message : String(error),
+      };
+    }
   }, [config]);
+
+  useEffect(() => () => agent?.abort(), [agent]);
 
   const sendMessage = useCallback(
     async (userInput: string, additionalContext?: Record<string, any>, onTrace?: (step: TraceStep) => void) => {
@@ -115,6 +103,11 @@ export const useAgent = (config: AgentConfig | null) => {
     [agent]
   );
 
+  const onMessagesSnapshot = useCallback(
+    (handler: (messages: any[]) => void) => agent?.onMessagesSnapshot(handler) ?? (() => {}),
+    [agent]
+  );
+
   const onFileAttachment = useCallback(
     (handler: (file: any) => void) => {
       return agent?.on('fileAttachment', handler) ?? (() => {});
@@ -166,6 +159,7 @@ export const useAgent = (config: AgentConfig | null) => {
     onReasoningChunk,
     onReasoningEnd,
     onContextUpdate,
+    onMessagesSnapshot,
     getContextValue,
     getContext,
     setContext,

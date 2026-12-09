@@ -1,19 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Icon, useTheme2 } from '@grafana/ui';
-import { useAutoCollapse } from '../hooks/useAutoCollapse';
 
 interface CollapsibleSectionProps {
   title: string;
   enabled: boolean;
-  /**
-   * Если true — секция полностью скрывается, когда enabled === false
-   * (используется, когда чекбокс включения находится СНАРУЖИ этого
-   * компонента — например, "Enable History" в WorkflowSection).
-   * Если false (по умолчанию) — секция остаётся видимой и развёрнутой
-   * при enabled === false, потому что сам чекбокс включения лежит
-   * ВНУТРИ children (например, опаковые PollingSection/StreamingSection/
-   * ReasoningSection — иначе до чекбокса просто не добраться).
-   */
   hideWhenDisabled?: boolean;
   children: React.ReactNode;
 }
@@ -25,7 +15,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   children,
 }) => {
   const theme = useTheme2();
-  const [collapsed, toggle] = useAutoCollapse(enabled);
+  const [collapsed, setCollapsed] = useState(true);
 
   if (!enabled && hideWhenDisabled) {
     return null;
@@ -42,7 +32,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       }}
     >
       <div
-        onClick={toggle}
+        onClick={() => setCollapsed(!collapsed)}
         style={{
           display: 'flex',
           alignItems: 'center',

@@ -1,10 +1,11 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { AgentConfig } from 'types';
+import { AgentConfig, Message, QuestionRequest } from 'types';
 import { GrafanaUser } from 'components/hooks/useGrafanaUser';
 import { useMessageSender } from './useMessageSender';
 import { useMessagesState } from './useMessagesState';
 import { useDebugTraces } from 'components/ui/debug/hooks/useDebugTraces';
 import { parseApiError } from '../../debug/hooks/utils/errorParser';
+import { questionToResumeEntry } from 'components/conversationEngine/transport/agui/mapper';
 
 function normalizeDynamicSuggestions(raw: any): string[] {
   if (Array.isArray(raw)) {
@@ -19,6 +20,23 @@ function normalizeDynamicSuggestions(raw: any): string[] {
   }
 
   return [];
+}
+
+function normalizeAgUiMessages(rawMessages: any[]): Message[] {
+  return rawMessages.flatMap((item, index) => {
+    if (!item || !['user', 'assistant'].includes(item.role)) {
+      return [];
+    }
+    const content = typeof item.content === 'string' ? item.content : JSON.stringify(item.content ?? '');
+    return [
+      {
+        id: String(item.id ?? `agui_${index}_${Date.now()}`),
+        text: content,
+        sender: item.role === 'user' ? 'user' : 'ai',
+        timestamp: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+      },
+    ];
+  });
 }
 
 export const useChatMessages = (currentAgent: AgentConfig | null, user: GrafanaUser | null, debug: boolean) => {
@@ -55,6 +73,7 @@ export const useChatMessages = (currentAgent: AgentConfig | null, user: GrafanaU
     getThreadId,
     setContext,
     onContextUpdate,
+    onMessagesSnapshot,
     runOperation,
     markStarted,
   } = useMessageSender({
@@ -83,6 +102,19 @@ export const useChatMessages = (currentAgent: AgentConfig | null, user: GrafanaU
 
     return unsubscribe;
   }, [onContextUpdate, currentAgent?.dynamicSuggestionsContextKey]);
+
+  useEffect(() => {
+    return onMessagesSnapshot((snapshot) => {
+      const normalized = normalizeAgUiMessages(snapshot);
+      if (normalized.length === 0) {
+        return;
+      }
+      setMessages(normalized);
+      setContext({
+        __history: snapshot,
+      });
+    });
+  }, [onMessagesSnapshot, setContext, setMessages]);
 
   const sendText = useCallback(
     async (
@@ -237,9 +269,18 @@ export const useChatMessages = (currentAgent: AgentConfig | null, user: GrafanaU
 
   const sendInteractive = useCallback(
     async (_assistantMessageId: string, text: string, extraContext?: Record<string, any>) => {
-      await sendText(text, { extraContext });
+      const sourceMessage = messages.find((message) => message.id === _assistantMessageId);
+      const question = sourceMessage?.interactive as QuestionRequest | undefined;
+      const resume =
+        question?.source === 'ag-ui' ? [questionToResumeEntry(question, extraContext?.formData ?? text)] : undefined;
+      await sendText(text, {
+        extraContext: {
+          ...extraContext,
+          ...(resume ? { __aguiResume: resume } : {}),
+        },
+      });
     },
-    [sendText]
+    [messages, sendText]
   );
 
   const retryMessage = useCallback(

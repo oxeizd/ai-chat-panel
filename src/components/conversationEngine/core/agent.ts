@@ -45,6 +45,10 @@ export class Agent {
     return this.on('contextUpdate', handler);
   }
 
+  onMessagesSnapshot(handler: (messages: any[]) => void): () => void {
+    return this.on('messagesSnapshot', handler);
+  }
+
   getContextValue(key: string): any {
     return this.session.context[key];
   }

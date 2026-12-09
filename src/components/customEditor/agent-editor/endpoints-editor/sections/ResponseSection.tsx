@@ -1,7 +1,7 @@
 import React from 'react';
 import { Field, Input } from '@grafana/ui';
 import { EndpointConfig } from 'types';
-import { CommaSeparatedInput } from 'components/editors/shared/CommaSeparatedInput';
+import { CommaSeparatedInput } from 'components/customEditor/shared/CommaSeparatedInput';
 
 interface ResponseHandlingSectionProps {
   endpoint: EndpointConfig;

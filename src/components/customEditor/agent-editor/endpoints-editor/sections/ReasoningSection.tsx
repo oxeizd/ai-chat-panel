@@ -1,14 +1,13 @@
 import React, { useCallback } from 'react';
-import { Field, Input, Combobox, useStyles2 } from '@grafana/ui';
+import { Field, Input, Combobox, Switch, useStyles2 } from '@grafana/ui';
 import { EndpointConfig, ReasoningConfig } from 'types';
-import { Toggle } from 'components/editors/shared/Toggle';
 import {
   DEFAULT_REASONING,
   DEFAULT_REASONING_EVENT_TYPE,
   DEFAULT_REASONING_CONTENT_FIELD,
   DEFAULT_REASONING_RESULT_FIELD,
 } from 'components/conversationEngine/config/defaults';
-import { getSectionStyles, getSectionHeaderStyles } from 'components/editors/shared/sectionStyles';
+import { getSectionStyles, getSectionHeaderStyles } from 'components/customEditor/shared/sectionStyles';
 
 interface ReasoningSectionProps {
   endpoint: EndpointConfig;
@@ -68,9 +67,12 @@ export const ReasoningSection: React.FC<ReasoningSectionProps> = ({ endpoint, on
   const enabled = isReasoningEnabled(reasoning);
   const currentType = enabled ? reasoning.type : 'embedded';
 
-  const handleToggle = useCallback(() => {
-    onChange('reasoning', enabled ? { enabled: false } : DEFAULT_EMBEDDED_API);
-  }, [enabled, onChange]);
+  const handleToggle = useCallback(
+    (nextEnabled: boolean) => {
+      onChange('reasoning', nextEnabled ? DEFAULT_EMBEDDED_API : { enabled: false });
+    },
+    [enabled, onChange]
+  );
 
   const handleTypeChange = useCallback(
     (type: 'embedded' | 'separate') => {
@@ -114,7 +116,15 @@ export const ReasoningSection: React.FC<ReasoningSectionProps> = ({ endpoint, on
     <div className={styles.container}>
       <div className={getSectionHeaderStyles().wrapper}>
         <div className={getSectionHeaderStyles().title}>🤔 Reasoning / Thinking</div>
-        <Toggle enabled={enabled} onChange={handleToggle} />
+        <span
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handleToggle(!enabled);
+          }}
+        >
+          <Switch value={enabled} />
+        </span>
       </div>
 
       {enabled && (

@@ -43,7 +43,6 @@ interface EndpointEditorProps {
 
 export const EndpointEditor = forwardRef<EndpointEditorHandle, EndpointEditorProps>(function EndpointEditor(
   { endpoint, index, onChange, onRemove },
-  ref
 ) {
   const theme = useTheme2();
   const styles = getEndpointEditorStyles(theme);

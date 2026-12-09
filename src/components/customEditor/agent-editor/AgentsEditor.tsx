@@ -9,13 +9,12 @@ interface AgentsEditorProps {
 }
 
 export const AgentsEditor: React.FC<AgentsEditorProps> = ({ value = [], onChange }) => {
-  const [agents, setAgents] = useState<AgentConfig[]>(value);
+  const agents = value;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const theme = useTheme2();
 
   const updateAgents = (newAgents: AgentConfig[]) => {
-    setAgents(newAgents);
     onChange(newAgents);
   };
 
@@ -125,7 +124,7 @@ export const AgentsEditor: React.FC<AgentsEditorProps> = ({ value = [], onChange
         add agent
       </Button>
       <AgentEditModal
-        key={editingIndex}
+        key={`${isModalOpen ? 'open' : 'closed'}-${editingIndex ?? 'new'}`}
         isOpen={isModalOpen}
         agent={editingIndex !== null ? agents[editingIndex] : null}
         existingAgents={agents}
