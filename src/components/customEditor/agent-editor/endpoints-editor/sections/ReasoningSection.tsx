@@ -71,7 +71,7 @@ export const ReasoningSection: React.FC<ReasoningSectionProps> = ({ endpoint, on
     (nextEnabled: boolean) => {
       onChange('reasoning', nextEnabled ? DEFAULT_EMBEDDED_API : { enabled: false });
     },
-    [enabled, onChange]
+    [onChange]
   );
 
   const handleTypeChange = useCallback(

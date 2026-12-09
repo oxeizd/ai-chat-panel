@@ -60,7 +60,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ endpoint, onChan
     (nextEnabled: boolean) => {
       onChange('historyConfig', nextEnabled ? DEFAULT_LOCAL : { enabled: false });
     },
-    [enabled, onChange]
+    [onChange]
   );
 
   const handleModeChange = useCallback(

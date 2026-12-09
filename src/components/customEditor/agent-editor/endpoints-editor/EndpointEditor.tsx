@@ -41,9 +41,12 @@ interface EndpointEditorProps {
   onRemove: (index: number) => void;
 }
 
-export const EndpointEditor = forwardRef<EndpointEditorHandle, EndpointEditorProps>(function EndpointEditor(
-  { endpoint, index, onChange, onRemove },
-) {
+export const EndpointEditor = forwardRef<EndpointEditorHandle, EndpointEditorProps>(function EndpointEditor({
+  endpoint,
+  index,
+  onChange,
+  onRemove,
+}) {
   const theme = useTheme2();
   const styles = getEndpointEditorStyles(theme);
   const [isOpen, setIsOpen] = useState(false);
